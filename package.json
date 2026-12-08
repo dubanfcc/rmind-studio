@@ -1,0 +1,16 @@
+{
+  "name": "rmind-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Fábrica de piezas documentales de Rmind (repo hermano de la app).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "studio": "node src/cli.mjs",
+    "setup": "node scripts/setup.mjs",
+    "test": "node --test",
+    "lint": "node scripts/lint.mjs"
+  }
+}

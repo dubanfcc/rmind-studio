@@ -1,0 +1,21 @@
+# Dependencias Node (raíz y motores)
+node_modules/
+
+# Entorno Python aislado (RNF-8)
+.venv/
+
+# Media, modelos y binarios dentro del árbol: fuera de git, con backup externo (RF-86, RNF-13)
+clips/
+audio/
+out/
+assets/
+
+# Secretos y entorno local (RF-85, RNF-5)
+.env
+.env.*
+!.env.example
+
+# Basura de sistema / editor
+.DS_Store
+Thumbs.db
+*.tmp

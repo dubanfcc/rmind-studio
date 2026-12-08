@@ -1,0 +1,137 @@
+{
+  "snapshot_at": "2026-12-07",
+  "source_note": "Copia manual de Rmind/src/utils/COLORS.ts y Rmind/src/utils/TYPOGRAPHY.ts (el estudio no lee la app).",
+  "expected_token_count": 61,
+  "tokens": {
+    "BACKGROUND_COLOR": "#1F1235",
+    "BACKGROUND_COLOR_2": "#271638",
+    "BACKGROUND_COLOR_3": "#170D26",
+    "SURFACE_COLOR": "#2D1B3E",
+    "SURFACE_COLOR_HOVER": "#3A2450",
+    "PRIMARY_COLOR": "#F4A261",
+    "PRIMARY_COLOR_LIGHT": "#FFF7B2",
+    "PRIMARY_COLOR_GLOW": "#F7B27F",
+    "PRIMARY_COLOR_SOFT": "#F8C99B",
+    "PRIMARY_COLOR_SOFT_2": "#FBE3C9",
+    "AMBER_GOLD_DARK": "#F2831D",
+    "ACCENT_GLOW": "rgba(245,158,11,0.15)",
+    "GLOW_CORE_COLOR": "#FDE68A",
+    "GLOW_HALO_COLOR": "#F59E0B",
+    "CTA_GLOW": "rgba(245,158,11,0.28)",
+    "GLOW_SHIMMER": "rgba(244,162,97,0.28)",
+    "GLOW_INDIGO": "rgba(79,70,229,0.2)",
+    "GLOW_VIOLET": "rgba(124,58,237,0.22)",
+    "GLOW_AMBER_SOFT": "rgba(251,191,36,0.18)",
+    "GLOW_AMBER_DEEP": "rgba(180,83,9,0.35)",
+    "GLOW_SCRIM": "rgba(8,4,18,0.55)",
+    "CARD_DARK_BG": "rgba(0,0,0,0.5)",
+    "CARD_DARK_BG_PRESSED": "rgba(0,0,0,0.6)",
+    "CARD_QUOTE_BG": "rgba(15,23,42,0.8)",
+    "CARD_PANEL_BG": "rgba(255,255,255,0.05)",
+    "CARD_TILE_BG": "rgba(255,255,255,0.1)",
+    "CARD_BORDER": "rgba(255,255,255,0.1)",
+    "CARD_BORDER_STRONG": "rgba(255,255,255,0.15)",
+    "CARD_BORDER_ACTIVE": "rgba(255,255,255,0.25)",
+    "CARD_RADIUS_LG": 16,
+    "CARD_RADIUS_MD": 16,
+    "CARD_RADIUS_SM": 16,
+    "CARD_BLUR": 50,
+    "CARD_IMAGE_OVERLAY": "rgba(23,13,38,0.65)",
+    "CARD_RING": "rgba(255,255,255,0.35)",
+    "CARD_SHADOW_COLOR": "#000000",
+    "CARD_IMAGE_SCRIM_TOP": "rgba(23,13,38,0.10)",
+    "CARD_IMAGE_SCRIM_MID": "rgba(23,13,38,0.55)",
+    "CARD_IMAGE_SCRIM_BOTTOM": "rgba(23,13,38,0.65)",
+    "CARD_IMAGE_SCRIM_TOP_SAGE": "rgba(23,13,38,0.20)",
+    "CARD_IMAGE_SCRIM_BOTTOM_SAGE": "rgba(23,13,38,0.62)",
+    "CARD_IMAGE_SCRIM_HERO_TOP": "rgba(23,13,38,0.55)",
+    "CTA_GRADIENT": {
+      "colors": ["#F2831D", "#F79D47", "#FFF7B2"],
+      "locations": [0, 0.5, 1],
+      "direction": "to bottom right"
+    },
+    "TEXT_COLOR": "#FFFFFF",
+    "TEXT_COLOR_80": "rgba(255,255,255,0.8)",
+    "TEXT_COLOR_60": "rgba(255,255,255,0.6)",
+    "TEXT_COLOR_40": "rgba(255,255,255,0.4)",
+    "TEXT_COLOR_20": "rgba(255,255,255,0.2)",
+    "TEXT_COLOR_DIM": "#B9AECB",
+    "BUTTON_TEXT_COLOR": "#311C07",
+    "BUTTON_TEXT_COLOR_LIGHT": "#FFFFFF",
+    "BUTTON_NEUTRAL_COLOR": "#5B4C6E",
+    "SECONDARY_COLOR": "#463356",
+    "ONDA_DARK_1": "#0B0614",
+    "ONDA_DARK_2": "#33204A",
+    "ONDA_DARK_3": "#4A2F63",
+    "GRAY_LIGHT": "#A396BE",
+    "OVERLAY_DARK": "rgba(0, 0, 0, 0.4)",
+    "OVERLAY_LIGHT": "rgba(0, 0, 0, 0.2)",
+    "OVERLAY_IMAGE": "rgba(0, 0, 0, 0.55)",
+    "STATE_BACKGROUNDS": {
+      "descenso": {
+        "color1": "#0A0417",
+        "color2": "#1F1235",
+        "blur": 60,
+        "opacity": 0.3
+      },
+      "transition": {
+        "color1": "#150C25",
+        "color2": "#2D1B3E",
+        "blur": 45,
+        "opacity": 0.45
+      },
+      "orden": {
+        "color1": "#2D1B3E",
+        "color2": "#3F2A57",
+        "blur": 30,
+        "opacity": 0.6
+      }
+    }
+  },
+  "typography": {
+    "families": {
+      "heading": {
+        "family": "Jost",
+        "weights": {
+          "400": "Jost-Regular",
+          "500": "Jost-Medium",
+          "600": "Jost-SemiBold",
+          "700": "Jost-Bold"
+        }
+      },
+      "body": {
+        "family": "Mukta",
+        "weights": {
+          "400": "Mukta-Regular",
+          "500": "Mukta-Medium",
+          "600": "Mukta-SemiBold",
+          "700": "Mukta-Bold"
+        }
+      },
+      "serif": {
+        "family": "Playfair Display",
+        "weights": {
+          "600": "PlayfairDisplay-SemiBold",
+          "700": "PlayfairDisplay-Bold"
+        }
+      }
+    },
+    "variants": {
+      "serif": { "family": "serif", "weight": 600, "boldWeight": 700 },
+      "headingL": { "family": "heading", "weight": 500 },
+      "heading": { "family": "heading", "weight": 500 },
+      "subtitle": { "family": "body", "weight": 500 },
+      "body": { "family": "body", "weight": 400 },
+      "bodyS": { "family": "body", "weight": 400 }
+    },
+    "weight_modifiers": {
+      "bold": 600,
+      "extrabold": 700
+    }
+  },
+  "format": {
+    "aspect": "9:16",
+    "width": 1080,
+    "height": 1920
+  }
+}

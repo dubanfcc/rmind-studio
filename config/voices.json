@@ -1,0 +1,42 @@
+{
+  "brand_voice": { "voice_id": "em_alex", "kind": "preset" },
+  "providers": {
+    "elevenlabs-paid": {
+      "model": "eleven_multilingual_v2",
+      "license_class": "commercial-ok",
+      "commercial_use": "yes",
+      "max_chars_per_request": 4500,
+      "api_key_env": "ELEVENLABS_API_KEY"
+    },
+    "elevenlabs-free": {
+      "model": "eleven_multilingual_v2",
+      "license_class": "test-only",
+      "commercial_use": "no",
+      "max_chars_per_request": 4500,
+      "api_key_env": "ELEVENLABS_API_KEY"
+    },
+    "fish-s3-pro": {
+      "model": "s3-pro",
+      "license_class": "commercial-ok",
+      "commercial_use": "yes",
+      "max_chars_per_request": 2000,
+      "api_key_env": "FISH_API_KEY"
+    },
+    "fish-s3-pro-free": {
+      "model": "s3-pro-free",
+      "license_class": "free-any",
+      "commercial_use": "unconfirmed",
+      "confirmed_commercial": false,
+      "confirmed_at": null,
+      "confirmed_by": null,
+      "max_chars_per_request": 2000,
+      "api_key_env": "FISH_API_KEY"
+    },
+    "kokoro-local": {
+      "model": "kokoro-82m",
+      "license_class": "free-any",
+      "commercial_use": "yes",
+      "max_chars_per_request": null
+    }
+  }
+}

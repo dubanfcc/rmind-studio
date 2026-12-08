@@ -1,0 +1,10 @@
+{
+  "board": {
+    "entry": ["node", "engines/board/render.mjs"],
+    "version_args": ["--version"]
+  },
+  "film": {
+    "entry": [".venv/Scripts/python.exe", "engines/film/render.py"],
+    "version_args": ["--version"]
+  }
+}

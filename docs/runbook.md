@@ -1,0 +1,100 @@
+# Runbook — rmind-studio
+
+Operación del estudio de video. Documentación en español; comandos y campos en inglés.
+
+## 1. Prerrequisitos (T1)
+
+| Componente | Requisito | Cómo se comprueba |
+|---|---|---|
+| Node.js | ≥ 20 (probado con v24.11.1) | `node -v` |
+| Python | **3.12 limpio**, por-usuario (probado con 3.12.10) | `py -3.12 -V` |
+| ffmpeg / ffprobe | en `PATH`, con `libx264`/`libx265` y filtro `ebur128` | `ffmpeg -version`, `ffmpeg -filters` |
+| Modelos | whisper `tiny` (faster-whisper) y Kokoro-82M ONNX | `npm run studio -- verify:env` |
+| Backup externo | `backup_root` de `config/storage.json` existente y escribible | `verify:env` |
+
+> Esta máquina tenía Python 3.14 y 3.11 con `importlib._abc` corrupto. **No se reparan**:
+> el estudio usa un Python 3.12 instalado aparte y aislado en `.venv` (RNF-8).
+
+### 1.1 Instalación reproduccible
+
+```powershell
+# 1. Python 3.12 por-usuario (sin admin). Idempotente: se omite si ya existe.
+winget install --id Python.Python.3.12 --scope user --silent
+
+# 2. venv + dependencias Python + modelos + directorios + backup_root
+npm run setup
+
+# 3. Gate de entorno (offline, ≤ 120 s, una línea PASS por chequeo)
+npm run studio -- verify:env
+```
+
+`npm run setup` es idempotente: detecta el 3.12 ya instalado, salta el `pip install` si el
+fingerprint de `requirements.txt` y los imports no cambiaron, y salta la descarga de modelos
+si `audio/models/whisper/` y `audio/models/kokoro/` ya están completos.
+
+Intérprete del venv (Windows): `.venv\Scripts\python.exe`.
+
+### 1.2 Dependencias Python pineadas
+
+`requirements.txt`: `skia-python` (motor *film*), `numpy`, `pillow` y `faster-whisper`
+(alineación forzada). Todas con rueda `cp312-win_amd64` / `abi3`.
+
+### 1.3 Modelos cacheados (fuera de git)
+
+| Modelo | Destino | Origen |
+|---|---|---|
+| whisper `tiny` | `audio/models/whisper/` | `faster_whisper.utils.download_model("tiny")` |
+| Kokoro-82M ONNX | `audio/models/kokoro/` | `onnx-community/Kokoro-82M-v1.0-ONNX` (pesos `onnx/model_quantized.onnx` + voces `voices/*.bin`) |
+
+Ambos directorios están en `.gitignore` y se respaldan a `backup_root` (RF-86, RNF-13).
+
+### 1.4 Backup externo
+
+`config/storage.json` declara `"backup_root": "D:/revelaciones-backups/rmind-studio"`.
+`setup` y `verify:env` escriben y releen un archivo de prueba para demostrar que la carpeta
+existe y es escribible. El estudio no escribe fuera de su árbol ni de `backup_root` (RF-8).
+
+## 2. Secretos
+
+Solo en `.env.local` (ignorado). `.env.example` lista **nombres**, nunca valores:
+`ELEVENLABS_API_KEY`, `FISH_API_KEY`. Ninguna clave es obligatoria para el camino Kokoro
+(RF-78); los proveedores de pago son opcionales.
+
+## 3. Decisiones de configuración registradas
+
+- **Voz de marca Kokoro**: `em_alex` (se configura en `config/voices.json` en T4). No se
+  descarga una voz distinta en T1; el snapshot incluye todas las voces del modelo.
+- **Presupuesto**: 0 USD/mes por defecto (`config/budget.json` se crea en T2). Sin override,
+  cualquier ruta con costo > 0 se bloquea con `cost-not-confirmed` (RF-40).
+- **`cinematic-skill`** (MIT) se vendoriza en `vendor/cinematic-skill/` con su LICENSE y el
+  commit pinnado se anota aquí en T7. El estudio no lo versiona como dependencia externa.
+
+## 4. Verificación de entorno
+
+`npm run studio -- verify:env` ejecuta, offline y sin tocar la app:
+
+1. `node` — versión ≥ 20.
+2. `python-venv` — `.venv/Scripts/python.exe` = Python 3.12 con `import skia`.
+3. `ffmpeg` / `ffprobe` — ejecutables en `PATH`.
+4. `ebur128` — filtro de medición de loudness presente.
+5. `aligner` — `import faster_whisper` en el venv.
+6. `whisper-model` / `kokoro-model` — modelos cacheados.
+7. `backup-root` — declarado, existente y escribible.
+
+Cualquier fallo imprime `FAIL <chequeo> — <motivo>` y devuelve código ≠ 0 (RF-78).
+
+## 5. Incidencias típicas
+
+- **`python-venv` falla**: `.venv` no existe o no es 3.12. Ejecuta `npm run setup`; si el
+  intérprete base desapareció, reinstala con el comando de winget de §1.1.
+- **`ffmpeg` no encontrado**: instala ffmpeg y asegúrate de que `ffmpeg.exe`/`ffprobe.exe`
+  estén en `PATH`.
+- **`backup-root` falla**: crea la unidad/carpeta de `backup_root` o corrige la ruta en
+  `config/storage.json`; debe ser escribible.
+- **Descarga de modelos interrumpida**: repite `npm run setup`; las descargas son
+  reanudables/idempotentes sobre `audio/models/`.
+
+## 6. Fuera de esta fase
+
+Alta de piezas, investigación, voz, render, gate, sidecars y `smoke:engines` se habilitan en
+las tareas T2–T9 del plan. Producir o publicar un video de canal queda fuera de la spec.

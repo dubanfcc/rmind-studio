@@ -1,0 +1,14 @@
+# Dependencias Python 3.12 del venv aislado (.venv).
+# Motor film (Skia) y alineador forzado local (faster-whisper). Ver docs/runbook.md.
+# Versionado exacto: no usar un Python 3.14/3.11 del sistema (roto en esta máquina).
+# Ruedas verificadas para cp312-win_amd64 / abi3.
+skia-python==144.1
+numpy==2.5.5
+pillow==13.0.0
+faster-whisper==1.2.1
+# Transitivas críticas: fijan las ruedas nativas y el layout de descarga de modelos.
+ctranslate2==4.9.2
+av==19.0.2
+onnxruntime==1.32.0
+tokenizers==0.23.3
+huggingface-hub==2.6.0
