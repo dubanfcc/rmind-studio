@@ -315,7 +315,7 @@ Las pruebas negativas de esta tabla corren sin red y sin tocar `projects/` reale
 ### C. Pieza y ciclo de vida
 
 - **RF-14** CUANDO se inicia una pieza, EL SISTEMA exigirá un tema declarado, asignará número y slug único, y rechazará cualquier slug ya existente.
-- **RF-15** EL SISTEMA creará en la pieza los artefactos `brief.md`, `research.md`, `script.md`, `beats.md`, `approval.json`, `voice/`, un directorio de motor (`board/` o `film/`), `out/` y `publish.md`.
+- **RF-15** EL SISTEMA creará en la pieza los 10 artefactos `brief.md`, `research.md`, `script.md`, `beats.md`, `approval.json`, `attestation.json` (soporte de la atestación de N-9 casilla 1 y RF-32, placeholder con las casillas en `null` al crear), `voice/`, un directorio de motor (`board/` o `film/`), `out/` y `publish.md`.
 - **RF-16** EL SISTEMA registrará en `brief.md` los campos `topic`, `engine`, `engine_reason`, `engine_decision_by`, `engine_decision_at`, `variation_note`, `hook_provenance`, `target_duration` y `voice_mode` (`test | production`); `voice_mode` nace con el valor `test` en toda pieza nueva y solo cambia a `production` por decisión explícita del operador; gobierna la cadena de N-4 y el gate.
 - **RF-17** EL SISTEMA mantendrá una única versión vigente por etapa y conservará el rastro tema → investigación → guion → beats → voz → timings → render → publicación.
 - **RF-18** SI falta la versión vigente y válida de una etapa previa, ENTONCES EL SISTEMA impedirá ejecutar la etapa siguiente nombrando la etapa y el motivo.

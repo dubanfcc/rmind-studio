@@ -1,9 +1,13 @@
 {
-  "attested_by": null,
-  "attested_at": null,
-  "evidence_note": null,
-  "angle_note": null,
-  "distinct_from": [],
-  "ai_disclosure": null,
-  "ai_disclosure_reason": null
+  "cells": {
+    "1": null,
+    "2": null,
+    "3": null,
+    "4": null,
+    "5": null,
+    "6": null,
+    "7": null,
+    "8": null,
+    "9": null
+  }
 }

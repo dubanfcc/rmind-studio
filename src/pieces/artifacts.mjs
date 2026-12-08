@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { emptyAttestation } from '../gate/attestation.mjs';
 
 /** Artefactos que `new` crea en toda pieza (RF-15 + placeholder de atestación). */
 export const PIECE_ARTIFACTS = Object.freeze([
@@ -58,19 +59,7 @@ function approvalJson() {
 }
 
 function attestationJson() {
-  return `${JSON.stringify(
-    {
-      attested_by: null,
-      attested_at: null,
-      evidence_note: null,
-      angle_note: null,
-      distinct_from: [],
-      ai_disclosure: null,
-      ai_disclosure_reason: null
-    },
-    null,
-    2
-  )}\n`;
+  return `${JSON.stringify(emptyAttestation(), null, 2)}\n`;
 }
 
 function publishMarkdown() {

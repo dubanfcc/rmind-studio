@@ -17,7 +17,7 @@ Memoria del estudio entre sesiones. Máximo ~50 líneas.
 - `cinematic-skill` se vendoriza en `vendor/cinematic-skill/` con LICENSE; commit pinnado en
   `docs/runbook.md` (T7). Motores: `engines/board` y `engines/film` (adaptador).
 - Media dentro del árbol y gitignored; backup externo (RF-86, RNF-13).
-- `new` crea 9 artefactos de RF-15 + `attestation.json` placeholder (10 entradas); la emisión
+- `new` crea los 10 artefactos de RF-15 (incluye `attestation.json` placeholder, estructura N-9 en `null`); la emisión
   real de sidecars ocurre solo tras el gate.
 
 ## Pendientes

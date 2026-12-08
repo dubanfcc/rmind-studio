@@ -1,28 +1,24 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { readBrief } from './layout.mjs';
+import { evaluateResearchGate, readResearch } from '../research/sources.mjs';
+import { checkHook, readScript, validateClaims } from '../script/claims.mjs';
+import { readBeats } from '../script/beats.mjs';
+import { checkApproval } from '../script/approval.mjs';
 
 /** Grafo único de etapas (RF-17). `approve` es la puerta entre beats y voz. */
 export const STAGES = Object.freeze([
   { name: 'brief', artifact: 'brief.md', validate: validateBrief },
-  { name: 'research', artifact: 'research.md' },
-  { name: 'script', artifact: 'script.md' },
-  { name: 'beats', artifact: 'beats.md' },
-  { name: 'approve', artifact: 'approval.json', validate: validateApproval },
+  { name: 'research', artifact: 'research.md', validate: validateResearch },
+  { name: 'script', artifact: 'script.md', validate: validateScript },
+  { name: 'beats', artifact: 'beats.md', validate: validateBeats },
+  { name: 'approve', artifact: 'approval.json', validate: checkApproval },
   { name: 'voice', artifact: 'voice/audio.wav' },
   { name: 'timings', artifact: 'words.json' },
   { name: 'render', artifact: 'out/<render-id>/video.mp4', render: true },
   { name: 'gate', artifact: 'gate.json' },
   { name: 'publish', artifact: 'subtitles.srt' }
 ]);
-
-function safeJson(filePath) {
-  try {
-    return JSON.parse(readFileSync(filePath, 'utf8'));
-  } catch {
-    return null;
-  }
-}
 
 function validateBrief(pieceDir) {
   const brief = readBrief(pieceDir);
@@ -38,15 +34,30 @@ function validateBrief(pieceDir) {
   return { ok: true };
 }
 
-function validateApproval(pieceDir) {
-  const approval = safeJson(join(pieceDir, 'approval.json'));
-  if (!approval) return { ok: false, reason: 'approval-invalid' };
-  if (typeof approval.beats_sha256 !== 'string' || approval.beats_sha256 === '') {
-    return { ok: false, reason: 'approval-pending' };
-  }
-  if (!approval.approved_by || !approval.approved_at) {
-    return { ok: false, reason: 'approval-incomplete' };
-  }
+function validateResearch(pieceDir) {
+  const research = readResearch(pieceDir);
+  if (!research.exists) return { ok: false, reason: 'research-missing' };
+  const gate = evaluateResearchGate(research.sources);
+  return gate.ok ? { ok: true } : { ok: false, reason: gate.reason };
+}
+
+function validateScript(pieceDir) {
+  const brief = readBrief(pieceDir) ?? {};
+  const hook = checkHook(brief.hook_provenance);
+  if (!hook.ok) return { ok: false, reason: hook.reason };
+
+  const script = readScript(pieceDir);
+  if (!script.exists) return { ok: false, reason: 'script-missing' };
+
+  const sourceIds = new Set(readResearch(pieceDir).sources.map((source) => source.id));
+  const claims = validateClaims(script.claims, sourceIds);
+  return claims.ok ? { ok: true } : { ok: false, reason: claims.reason };
+}
+
+function validateBeats(pieceDir) {
+  const beats = readBeats(pieceDir);
+  if (!beats) return { ok: false, reason: 'beats-missing' };
+  if (beats.length === 0) return { ok: false, reason: 'beats-empty' };
   return { ok: true };
 }
 
@@ -68,7 +79,8 @@ function isPresent(stage, pieceDir, renderPath) {
 
 /**
  * Estado por etapa: `ready | missing | blocked | failed` (RF-19).
- * No lanza: los archivos malformados producen `blocked` con motivo.
+ * Una etapa sin predecesora vigente queda `blocked` con el motivo heredado
+ * (aprobación obsoleta, fuentes insuficientes…). No lanza.
  */
 export function evaluateStages(pieceDir) {
   const pieceExists = existsSync(pieceDir);
@@ -77,21 +89,26 @@ export function evaluateStages(pieceDir) {
   let previous = null;
 
   for (const stage of STAGES) {
-    const present = pieceExists && isPresent(stage, pieceDir, renderPath);
     let state;
     let reason = null;
 
-    if (!present) {
+    if (!pieceExists) {
       state = 'missing';
-      reason = pieceExists ? 'artifact-missing' : 'piece-missing';
+      reason = 'piece-missing';
+    } else if (previous && previous.state !== 'ready') {
+      state = 'blocked';
+      reason =
+        previous.state === 'missing'
+          ? `${previous.name}-missing`
+          : previous.reason ?? `${previous.name}-${previous.state}`;
+    } else if (!isPresent(stage, pieceDir, renderPath)) {
+      state = 'missing';
+      reason = 'artifact-missing';
     } else {
       const validation = stage.validate ? stage.validate(pieceDir) : { ok: true };
       if (!validation.ok) {
         state = 'blocked';
         reason = validation.reason;
-      } else if (previous && previous.state !== 'ready') {
-        state = 'blocked';
-        reason = `${previous.name}-${previous.state}`;
       } else {
         state = 'ready';
       }

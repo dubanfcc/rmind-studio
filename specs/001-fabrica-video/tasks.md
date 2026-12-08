@@ -35,7 +35,7 @@ Sin marcas `[visual]`: el estudio no tiene UI_CHECK; el smoke test es una prueba
     6. `npm run studio -- volar; "exit=$LASTEXITCODE"` → `exit` ≠ 0 con el uso correcto.
     7. `npm test` → verde, incluyendo `identity.test.mjs` (61 tokens, 3 familias con todos sus pesos, formato 1080×1920) y el rechazo de una variación de tipografía/encuadre con valor fuera del conjunto de N-1/N-8 (RF-11, RF-12).
 
-- [ ] **T3. Investigación, guion, beats, aprobación y claims.**
+- [x] **T3. Investigación, guion, beats, aprobación y claims.**
   - Objetivo: pipeline textual completo con bloqueos por fuentes y por aprobación obsoleta.
   - Archivos: `src/research/{sources,links}.mjs`, `src/script/{claims,beats,approval}.mjs`, `src/gate/attestation.mjs`, fixtures de apoyo en `tests/fixtures/research/` y `tests/fixtures/script/`.
   - RF: RF-20, RF-21, RF-22, RF-23, RF-24, RF-25, RF-26, RF-27, RF-28, RF-29, RF-30, RF-31, RF-32.
