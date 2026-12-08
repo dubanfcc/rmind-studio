@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from '../core/args.mjs';
 import { StudioError, UsageError } from '../core/errors.mjs';
@@ -6,8 +6,11 @@ import { PATHS } from '../core/paths.mjs';
 import { readBrief } from '../pieces/layout.mjs';
 import { importResearch, readResearch } from '../research/sources.mjs';
 import { checkHook, readScript, validateClaims } from '../script/claims.mjs';
-import { writeBeats } from '../script/beats.mjs';
+import { readBeats, writeBeats } from '../script/beats.mjs';
 import { writeApproval } from '../script/approval.mjs';
+import { loadVoicesConfig, logResolution, resolveVoice } from '../voice/chain.mjs';
+import { monthCost } from '../budget/ledger.mjs';
+import { wavMetrics } from '../voice/wav.mjs';
 
 /** Etapas del contrato (plan §3). Se implementan por tarea. */
 export const STAGE_NAMES = Object.freeze([
@@ -137,12 +140,87 @@ function handleApprove({ piece, flags }) {
   return 0;
 }
 
+const VOICE_MODES = new Set(['test', 'production']);
+
+function requiredFlag(flags, key, message) {
+  const value = flags[key];
+  if (value === undefined || value === true || String(value).trim() === '') {
+    throw new UsageError(message);
+  }
+  return String(value).trim();
+}
+
+/** Reescribe `voice_mode` en el frontmatter de `brief.md` (RF-16, RF-35). */
+function setVoiceMode(pieceDir, mode) {
+  const file = join(pieceDir, 'brief.md');
+  const text = readFileSync(file, 'utf8');
+  if (!/^voice_mode:/m.test(text)) {
+    throw new StudioError('brief.md no declara voice_mode.', { code: 'brief-invalid' });
+  }
+  writeFileSync(file, text.replace(/^voice_mode:.*$/m, `voice_mode: "${mode}"`));
+}
+
+/**
+ * Etapa `voice` (RF-33…RF-44, RF-83, RF-84). Resuelve la cadena del modo,
+ * registra cada salto y la síntesis en `voice/voice.log`, y escribe
+ * `voice/audio.wav`. El cambio de modo es explícito (`--by`) e invalida la voz
+ * previa: la voz de `test` no se asciende a `production` (RF-35).
+ */
+async function handleVoice({ piece, flags }) {
+  const mode = requiredFlag(flags, 'voice-mode', 'Falta --voice-mode test|production.');
+  if (!VOICE_MODES.has(mode)) {
+    throw new UsageError(`--voice-mode inválido: ${mode}. Usa test o production.`);
+  }
+
+  const pieceDir = pieceDirOf(piece);
+  const brief = readBrief(pieceDir) ?? {};
+  const currentMode = brief.voice_mode ?? 'test';
+
+  if (mode !== currentMode) {
+    requiredFlag(flags, 'by', 'Cambiar voice_mode exige --by <nombre> (decisión del operador).');
+    rmSync(join(pieceDir, 'voice', 'audio.wav'), { force: true });
+    setVoiceMode(pieceDir, mode);
+  }
+
+  const beats = readBeats(pieceDir);
+  if (!beats || beats.length === 0) {
+    throw blocked('beats-missing', 'No hay beats: genera `beats.md` antes de la voz.');
+  }
+  const text = beats.map((beat) => beat.text).join('\n\n');
+
+  const outPath = join(pieceDir, 'voice', 'audio.wav');
+  const voicesConfig = loadVoicesConfig();
+  const result = resolveVoice({
+    pieceDir,
+    pieceId: piece,
+    mode,
+    text,
+    voiceId: voicesConfig.brand_voice?.voice_id ?? 'em_alex',
+    outPath,
+    voicesConfig,
+    spentUsd: monthCost(PATHS.projects)
+  });
+  logResolution(pieceDir, mode, result, text, result.skips ?? []);
+
+  const metrics = wavMetrics(outPath);
+  const skips = (result.skips ?? []).map((skip) => `${skip.provider}:${skip.reason}`).join(', ');
+  process.stdout.write(
+    `Voz — ${piece}: ${result.provider}` +
+      `${result.fromCache ? ` (cache de ${result.providerOrigin})` : ` (${result.providerOrigin})`}` +
+      ` · ${metrics.duration_s.toFixed(3)}s · rms ${metrics.rms.toFixed(4)}` +
+      ` · ${metrics.sampleRate} Hz · cost ${result.cost} USD\n` +
+      (skips ? `  Saltos: ${skips}\n` : '')
+  );
+  return 0;
+}
+
 /** Registro de etapas implementadas. T4+ añade entradas aquí. */
 const HANDLERS = Object.freeze({
   research: handleResearch,
   script: handleScript,
   beats: handleBeats,
-  approve: handleApprove
+  approve: handleApprove,
+  voice: handleVoice
 });
 
 export function runStage(argv) {

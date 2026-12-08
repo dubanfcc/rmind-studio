@@ -9,6 +9,8 @@ faster-whisper==1.2.1
 # Transitivas críticas: fijan las ruedas nativas y el layout de descarga de modelos.
 ctranslate2==4.9.2
 av==19.0.2
+# Motor de voz local Kokoro (0 red, 0 costo). No arrastra torch: reutiliza onnxruntime.
+kokoro-onnx==0.6.1
 onnxruntime==1.32.0
 tokenizers==0.23.3
 huggingface-hub==2.6.0

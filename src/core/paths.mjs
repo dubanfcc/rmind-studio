@@ -30,6 +30,8 @@ export const PATHS = Object.freeze({
   vendor: join(STUDIO_ROOT, 'vendor'),
   config: join(STUDIO_ROOT, 'config'),
   storageConfig: join(STUDIO_ROOT, 'config', 'storage.json'),
+  voicesConfig: join(STUDIO_ROOT, 'config', 'voices.json'),
+  budgetConfig: join(STUDIO_ROOT, 'config', 'budget.json'),
   // Entorno Python aislado
   venv: join(STUDIO_ROOT, '.venv'),
   venvPython: join(STUDIO_ROOT, '.venv', 'Scripts', 'python.exe'),

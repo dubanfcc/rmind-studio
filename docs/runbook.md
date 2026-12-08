@@ -37,7 +37,21 @@ Intérprete del venv (Windows): `.venv\Scripts\python.exe`.
 ### 1.2 Dependencias Python pineadas
 
 `requirements.txt`: `skia-python` (motor *film*), `numpy`, `pillow` y `faster-whisper`
-(alineación forzada). Todas con rueda `cp312-win_amd64` / `abi3`.
+(alineación forzada). Todas con rueda `cp312-win_amd64` / `abi3`. La voz local usa
+`kokoro-onnx==0.6.1`, que reutiliza `onnxruntime` sin arrastrar `torch`.
+
+### 1.5 Síntesis de voz local (Kokoro, $0)
+
+El eslabón `kokoro-local` sintetiza offline con `scripts/kokoro_synth.py` (invocado por
+`src/voice/adapters/kokoro.mjs`). No abre red ni gasta crédito: `commercial_use = yes`,
+`license_class = free-any`, costo 0.
+
+- Modelo: `audio/models/kokoro/onnx/model*.onnx` (Kokoro-82M) y voces `audio/models/kokoro/voices/*.bin`.
+- `kokoro-onnx` carga las voces desde un `voices.npz`; el script lo deriva de los `.bin`
+  (layout `(510, 1, 256)`) en la primera ejecución y lo cachea en `audio/models/kokoro/voices.npz`.
+- Salida WAV 24 kHz; la etapa valida duración > 0 y RMS/pico > 0 antes de aceptar el audio.
+- Caché por eslabón en `audio/cache/<provider>/<sha256>.{wav,json}` (N-6); un acierto se
+  registra como `provider = cache` con `provider_origin` heredado y no llama a ningún proveedor.
 
 ### 1.3 Modelos cacheados (fuera de git)
 

@@ -49,7 +49,7 @@ Sin marcas `[visual]`: el estudio no tiene UI_CHECK; el smoke test es una prueba
     6. `hook_provenance: assisted` → bloqueo de casilla 2 en el fixture de test.
     7. `npm test` verde (`research.test.mjs`, `script.test.mjs`).
 
-- [ ] **T4. Cadena de voz, caché, `voice.log`, licencia y presupuesto (Kokoro punta a punta por $0).**
+- [x] **T4. Cadena de voz, caché, `voice.log`, licencia y presupuesto (Kokoro punta a punta por $0).**
   - Objetivo: una pieza `production` obtiene voz publicable por Kokoro con 0 gasto, saltando los eslabones de pago y el no confirmado con sus motivos.
   - Archivos: `src/voice/{chain,cache,normalize,license}.mjs`, `src/voice/adapters/{elevenlabs,fish,kokoro}.mjs`, `src/budget/gate.mjs`, `src/commands/stage.mjs` (etapa `voice`), `src/commands/status.mjs` (costo).
   - RF: RF-33, RF-34, RF-35, RF-36, RF-37, RF-38, RF-39, RF-40, RF-41, RF-42, RF-43, RF-44, RF-83, RF-84 · RNF-6, RNF-7, RNF-17, RNF-20.
