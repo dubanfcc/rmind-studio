@@ -5,10 +5,11 @@ node_modules/
 .venv/
 
 # Media, modelos y binarios dentro del árbol: fuera de git, con backup externo (RF-86, RNF-13)
-clips/
-audio/
-out/
-assets/
+# Anclados a la raíz para no ignorar módulos como src/audio/ o src/assets.
+/clips/
+/audio/
+/out/
+/assets/
 
 # Secretos y entorno local (RF-85, RNF-5)
 .env

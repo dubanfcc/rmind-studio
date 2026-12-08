@@ -63,7 +63,7 @@ Sin marcas `[visual]`: el estudio no tiene UI_CHECK; el smoke test es una prueba
     6. Con `config/budget.json` sin override, una ruta de costo > 0 se bloquea y deja registro de intento (`tests/unit/budget.test.mjs`).
     7. `node --test tests/unit/voice.test.mjs tests/unit/cache.test.mjs tests/unit/budget.test.mjs` verde: clave de caché por `provider` (N-6), `no` bloquea como `voice-test-only-provider`, `unconfirmed` sin confirmación como `voice-license-unconfirmed`, ElevenLabs free fuera de `production`, `kind=cloned` sin soporte → `unsupported-voice` sin sustituir la voz, y troceo por frase con un único `words.json` (RF-36, RF-41, RF-43, RF-44).
 
-- [ ] **T5. Timings y subtítulos base (alineación forzada local + `words.json`).**
+- [x] **T5. Timings y subtítulos base (alineación forzada local + `words.json`).**
   - Objetivo: `words.json` único por pieza que cubre todos los beats en orden, y bloqueo si falta una palabra.
   - Archivos: `src/audio/{align,words}.mjs`, `src/commands/stage.mjs` (etapa `timings`), `src/gate/publish.mjs` (constructor de cues/SRT).
   - RF: RF-45, RF-46, RF-47, RF-48 · RNF-4 (desfase), RNF-21.

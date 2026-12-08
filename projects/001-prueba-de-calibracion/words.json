@@ -1,0 +1,92 @@
+[
+  {
+    "word": "Abrimos",
+    "start": 0,
+    "end": 0.42
+  },
+  {
+    "word": "con",
+    "start": 0.42,
+    "end": 0.66
+  },
+  {
+    "word": "una",
+    "start": 0.66,
+    "end": 0.82
+  },
+  {
+    "word": "pregunta",
+    "start": 0.82,
+    "end": 1.26
+  },
+  {
+    "word": "que",
+    "start": 1.26,
+    "end": 1.52
+  },
+  {
+    "word": "rompe",
+    "start": 1.52,
+    "end": 1.86
+  },
+  {
+    "word": "el",
+    "start": 1.86,
+    "end": 2.02
+  },
+  {
+    "word": "ruido.",
+    "start": 2.02,
+    "end": 2.4
+  },
+  {
+    "word": "Explicamos",
+    "start": 2.82,
+    "end": 3.32
+  },
+  {
+    "word": "el",
+    "start": 3.32,
+    "end": 3.54
+  },
+  {
+    "word": "hábito",
+    "start": 3.54,
+    "end": 3.82
+  },
+  {
+    "word": "mínimo",
+    "start": 3.82,
+    "end": 4.16
+  },
+  {
+    "word": "y",
+    "start": 4.16,
+    "end": 4.5
+  },
+  {
+    "word": "su",
+    "start": 4.5,
+    "end": 4.62
+  },
+  {
+    "word": "efecto",
+    "start": 4.62,
+    "end": 4.94
+  },
+  {
+    "word": "en",
+    "start": 4.94,
+    "end": 5.14
+  },
+  {
+    "word": "el",
+    "start": 5.14,
+    "end": 5.24
+  },
+  {
+    "word": "ánimo.",
+    "start": 5.24,
+    "end": 5.52
+  }
+]

@@ -11,6 +11,17 @@ import { writeApproval } from '../script/approval.mjs';
 import { loadVoicesConfig, logResolution, resolveVoice } from '../voice/chain.mjs';
 import { monthCost } from '../budget/ledger.mjs';
 import { wavMetrics } from '../voice/wav.mjs';
+import { alignAudio } from '../audio/align.mjs';
+import {
+  audioHash,
+  coverage,
+  readWords,
+  readWordsMeta,
+  scriptHash,
+  scriptTokens,
+  writeWords,
+  writeWordsMeta
+} from '../audio/words.mjs';
 
 /** Etapas del contrato (plan §3). Se implementan por tarea. */
 export const STAGE_NAMES = Object.freeze([
@@ -214,13 +225,76 @@ async function handleVoice({ piece, flags }) {
   return 0;
 }
 
+/**
+ * Etapa `timings` (RF-45…RF-49): alinea el WAV con el texto exacto de los beats
+ * mediante faster-whisper local y emite un `words.json` único. Si ya existe uno
+ * atado al mismo audio y guion, no vuelve a alinear (idempotente).
+ */
+function handleTimings({ piece }) {
+  const pieceDir = pieceDirOf(piece);
+  const beats = readBeats(pieceDir);
+  if (!beats || beats.length === 0) {
+    throw blocked('beats-missing', 'No hay beats: genera `beats.md` antes de los timings.');
+  }
+
+  const audioPath = join(pieceDir, 'voice', 'audio.wav');
+  if (!existsSync(audioPath)) {
+    throw blocked('voice-missing', 'Falta voice/audio.wav: ejecuta `stage voice` antes.');
+  }
+
+  const text = beats.map((beat) => beat.text).join('\n\n');
+  const expected = scriptTokens(text);
+  const duration_s = wavMetrics(audioPath).duration_s;
+  const scriptDigest = scriptHash(text);
+  const audioDigest = audioHash(audioPath);
+
+  const existing = readWords(pieceDir);
+  const meta = readWordsMeta(pieceDir);
+  const upToDate =
+    existing !== null &&
+    meta !== null &&
+    meta.script_sha256 === scriptDigest &&
+    meta.audio_sha256 === audioDigest &&
+    coverage(existing, expected, { duration_s }).ok;
+
+  let words;
+  if (upToDate) {
+    words = existing;
+  } else {
+    const aligned = alignAudio({ audioPath, text });
+    const check = coverage(aligned.words, expected, { duration_s });
+    if (!check.ok) {
+      throw blocked(check.reason, `Timings incompletos: ${check.detail}`);
+    }
+    writeWords(pieceDir, aligned.words);
+    writeWordsMeta(pieceDir, {
+      audio_sha256: audioDigest,
+      script_sha256: scriptDigest,
+      duration_s,
+      model: 'tiny'
+    });
+    words = aligned.words;
+  }
+
+  const first = words[0];
+  const last = words[words.length - 1];
+  process.stdout.write(
+    `Timings — ${piece}: ${words.length} palabras · ${first.start.toFixed(3)}s→${last.end.toFixed(3)}s` +
+      ` · audio ${duration_s.toFixed(3)}s` +
+      ` · ${upToDate ? 'sin cambios (cache por hash)' : 'alineación forzada local'}` +
+      ` · guion ${scriptDigest.slice(0, 12)}\n`
+  );
+  return 0;
+}
+
 /** Registro de etapas implementadas. T4+ añade entradas aquí. */
 const HANDLERS = Object.freeze({
   research: handleResearch,
   script: handleScript,
   beats: handleBeats,
   approve: handleApprove,
-  voice: handleVoice
+  voice: handleVoice,
+  timings: handleTimings
 });
 
 export function runStage(argv) {

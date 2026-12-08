@@ -53,6 +53,15 @@ El eslabón `kokoro-local` sintetiza offline con `scripts/kokoro_synth.py` (invo
 - Caché por eslabón en `audio/cache/<provider>/<sha256>.{wav,json}` (N-6); un acierto se
   registra como `provider = cache` con `provider_origin` heredado y no llama a ningún proveedor.
 
+### 1.6 Timings locales (faster-whisper)
+
+`stage timings` alinea `voice/audio.wav` con el texto exacto de los beats usando
+`scripts/align_whisper.py` (faster-whisper `tiny`, `word_timestamps`, `initial_prompt` con el
+guion). Sin red ni proveedor de timings. Emite `words.json` (lista `{word, start, end}` a 3
+decimales) y `words.meta.json` con `audio_sha256`/`script_sha256`; si ambos hashes coinciden se
+reutiliza el artefacto sin re-alinear, y un guion o audio distinto lo invalida (`timings-stale`).
+El WAV se decodifica con `wave`+`numpy` (no `av`) y se remuestrea a 16 kHz.
+
 ### 1.3 Modelos cacheados (fuera de git)
 
 | Modelo | Destino | Origen |
