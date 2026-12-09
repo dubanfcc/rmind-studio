@@ -62,6 +62,42 @@ decimales) y `words.meta.json` con `audio_sha256`/`script_sha256`; si ambos hash
 reutiliza el artefacto sin re-alinear, y un guion o audio distinto lo invalida (`timings-stale`).
 El WAV se decodifica con `wave`+`numpy` (no `av`) y se remuestrea a 16 kHz.
 
+### 1.7 Banco de recursos (ingesta, licencias y `frame_hash`)
+
+`bank/index.json` (versionado) guarda solo metadata; la media se copia a `clips/` o
+`assets/fonts/` (gitignored, con backup externo). `bank/history.jsonl` registra cada uso de
+`frame_hash` a nivel de canal: `{clip_id, frame_hash, piece, used_at}`.
+
+```bash
+node src/cli.mjs stage bank --add <ruta> --kind <images|objects|motion|audio|fonts|refs> \
+  --license <generated|public-domain|cc-by|cc-by-sa|cc0|licensed-library|owned> \
+  [--credit ...] [--source-url ...] [--provenance ...] [--ai-generated] [--contains-real-person] \
+  [--license-file ...] [--url ...] [--tags a,b] --piece <NNN-slug>
+node src/cli.mjs stage bank --verify
+```
+
+- **Licencias (N-2)**: enum cerrado; `credit` solo obligatorio en `cc-by`, `cc-by-sa` y
+  `licensed-library`. `fonts` exige `--license-file`; `refs` exige `--url` y `--credit`.
+- **Provenance**: todo recurso guarda `ai_generated` y `contains_real_person`; `generated`
+  exige además un detalle (tool/date/prompt_hash/note/source). `ai_generated &&
+  contains_real_person` → `real-person-generated`; `contains_real_person` solo con `owned` o
+  `licensed-library` y con `source`.
+- **Duplicados**: el alta calcula `sha256` del contenido; si ya existe, rechaza con
+  `duplicate-content` sin copiar ni registrar.
+- **`frame_hash` (N-8)**: huella determinista de la tupla normalizada
+  `[crop(x,y,w,h), scale, pos_x, pos_y, rotation, motion_type, motion_duration, grade]`.
+  Redondeos: geometría a 4 decimales, `rotation`/`motion_duration` a 1. Se serializa como JSON
+  compacto en ese orden y se aplica SHA-256. **No depende de los bytes del archivo**: el frame de
+  referencia es el encuadre declarado, así que re-exportar/re-codificar un clip no evade
+  `frame-duplicate`; un encuadre distinto produce otra huella y sí entra.
+- **Reciclado (N-7)**: `recycledPercent = round1(segundos_visuales_reusados / duración * 100)`;
+  solo cuentan `images|objects|motion` con `times_used_channel > 0` antes de la pieza; audio,
+  fuentes y refs se excluyen. Se bloquea por encima de 30,0 % (`recycled-over-limit`).
+- **Aporte (RF-68)**: `countNewClips` cuenta recursos con `added_by_piece = pieza`; menos de 2 →
+  `new-clips-insufficient`.
+- **Fixtures**: los de `tests/fixtures/assets/` se generan con ffmpeg (`testsrc`, `color`,
+  `sine`) y se registran como `owned`; no se descarga media.
+
 ### 1.3 Modelos cacheados (fuera de git)
 
 | Modelo | Destino | Origen |

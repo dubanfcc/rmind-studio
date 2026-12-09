@@ -1,5 +1,14 @@
 /** Flags sin valor propio (se activan con `--flag`). */
-const BOOLEAN_FLAGS = new Set(['json', 'offline', 'keep', 'verify', 'check-links', 'help']);
+const BOOLEAN_FLAGS = new Set([
+  'json',
+  'offline',
+  'keep',
+  'verify',
+  'check-links',
+  'help',
+  'ai-generated',
+  'contains-real-person'
+]);
 
 /**
  * Parser mínimo de argumentos: `--clave valor`, `--clave=valor` y banderas.

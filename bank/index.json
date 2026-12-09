@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "clips": [
+    {
+      "id": "motion-2d53c896f48a",
+      "kind": "motion",
+      "license": "owned",
+      "credit": null,
+      "provenance": {
+        "ai_generated": false,
+        "contains_real_person": false,
+        "tool": null,
+        "date": null,
+        "prompt_hash": null,
+        "note": null,
+        "source": "file://tests/fixtures/assets/clip-01.mp4"
+      },
+      "duration": 2,
+      "tags": [
+        "fondo",
+        "atardecer"
+      ],
+      "times_used_channel": 0,
+      "first_used_at": null,
+      "added_by_piece": "001-prueba-de-calibracion",
+      "files": [
+        "clips/motion-2d53c896f48a.mp4"
+      ],
+      "sha256": "2d53c896f48a323759568c94fc364fd8e3caa2e41be1f9cb48342aa8ded674a3"
+    },
+    {
+      "id": "motion-8c4e3ba8aa4e",
+      "kind": "motion",
+      "license": "owned",
+      "credit": null,
+      "provenance": {
+        "ai_generated": false,
+        "contains_real_person": false,
+        "tool": null,
+        "date": null,
+        "prompt_hash": null,
+        "note": null,
+        "source": "file://tests/fixtures/assets/clip-02.mp4"
+      },
+      "duration": 1.5,
+      "tags": [],
+      "times_used_channel": 0,
+      "first_used_at": null,
+      "added_by_piece": "001-prueba-de-calibracion",
+      "files": [
+        "clips/motion-8c4e3ba8aa4e.mp4"
+      ],
+      "sha256": "8c4e3ba8aa4e9f4069198423d953911c5a659a765d4cb04565fc14f2efbfc8b5"
+    }
+  ]
+}

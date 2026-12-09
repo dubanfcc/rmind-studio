@@ -74,7 +74,7 @@ Sin marcas `[visual]`: el estudio no tiene UI_CHECK; el smoke test es una prueba
     3. `node --test tests/unit/timings.test.mjs` verde: `coverage()` acepta el `words.json` generado y rechaza con `timings-incomplete` una copia a la que le falta una palabra (RF-47).
     4. `npm run studio -- stage timings --piece 001-prueba-de-calibracion` repetido → mismo `words.json` (idempotente, sin duplicar palabras).
 
-- [ ] **T6. Banco de recursos: ingesta, licencias, `provenance`, `frame_hash`, reciclado y aporte.**
+- [x] **T6. Banco de recursos: ingesta, licencias, `provenance`, `frame_hash`, reciclado y aporte.**
   - Objetivo: banco único consultable por `id` con rechazos de licencia/provenance y cálculo de encuadre/reciclado listo para el render.
   - Archivos: `src/bank/{ingest,index,license,provenance,frame-hash,history,recycled,contribution}.mjs`, `bank/index.json`, `bank/history.jsonl`, `src/commands/stage.mjs` (etapa `bank`), fixtures de media propia en `tests/fixtures/assets/`.
   - RF: RF-58, RF-59, RF-60, RF-61, RF-62, RF-63, RF-64, RF-65, RF-66, RF-67, RF-68, RF-69, RF-70 · RNF-3, RNF-11.

@@ -22,6 +22,8 @@ import {
   writeWords,
   writeWordsMeta
 } from '../audio/words.mjs';
+import { ingestClip } from '../bank/ingest.mjs';
+import { readIndex, verifyIndex } from '../bank/index.mjs';
 
 /** Etapas del contrato (plan §3). Se implementan por tarea. */
 export const STAGE_NAMES = Object.freeze([
@@ -287,6 +289,82 @@ function handleTimings({ piece }) {
   return 0;
 }
 
+/**
+ * Etapa `bank` (RF-58…RF-70): alta de recursos y validación del índice.
+ * `--verify` no necesita `--piece`; el alta sí lo usa para `added_by_piece`.
+ */
+function handleBank({ piece, flags }) {
+  if (flags.verify) {
+    const index = readIndex();
+    const result = verifyIndex(index);
+    if (!result.ok) {
+      const detail = result.errors.map((error) => `${error.id}:${error.reason}`).join(', ');
+      throw blocked('bank-invalid', `Banco inválido (${result.errors.length}): ${detail}`);
+    }
+    process.stdout.write(`Banco — ${index.clips.length} recurso(s) válidos, 0 error(es).\n`);
+    return 0;
+  }
+
+  if (flags.add === undefined || flags.add === true) {
+    throw new UsageError('Falta --add <ruta> (o --verify para validar el banco).');
+  }
+  const kind = requiredFlag(flags, 'kind', 'Falta --kind images|objects|motion|audio|fonts|refs.');
+  const license = requiredFlag(flags, 'license', 'Falta --license del enum de N-2.');
+
+  const addPath = String(flags.add);
+  const filePath = kind === 'refs' ? addPath : resolve(process.cwd(), addPath);
+  const licenseFile = optionalFlag(flags, 'license-file');
+  const duration = optionalFlag(flags, 'duration');
+
+  let entry;
+  try {
+    entry = ingestClip({
+      filePath,
+      kind,
+      license,
+      credit: optionalFlag(flags, 'credit'),
+      provenance: provenanceFromFlags(flags),
+      tags: optionalFlag(flags, 'tags'),
+      piece,
+      licenseFile: licenseFile ? resolve(process.cwd(), licenseFile) : undefined,
+      url: optionalFlag(flags, 'url'),
+      duration: duration === undefined ? undefined : Number(duration)
+    });
+  } catch (error) {
+    const reason = error.code ?? 'bank-error';
+    throw blocked(reason, `Alta rechazada [${reason}]: ${error.message}`);
+  }
+
+  process.stdout.write(
+    `Banco — ${entry.id}: ${entry.kind} · ${entry.license}` +
+      `${entry.credit ? ` · ${entry.credit}` : ''}` +
+      ` · ${entry.duration === null ? 'sin duración' : `${entry.duration}s`}` +
+      ` · ${entry.files.length > 0 ? entry.files[0] : entry.url}` +
+      ` · pieza ${entry.added_by_piece ?? 'ninguna'}\n`
+  );
+  return 0;
+}
+
+function optionalFlag(flags, key) {
+  const value = flags[key];
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
+}
+
+/** Construye `provenance` desde `--provenance` (JSON o nota) y los booleanos. */
+function provenanceFromFlags(flags) {
+  const raw = flags.provenance;
+  let base = {};
+  if (typeof raw === 'string' && raw.trim() !== '') {
+    const value = raw.trim();
+    base = value.startsWith('{') ? JSON.parse(value) : { note: value };
+  }
+  const sourceUrl = optionalFlag(flags, 'source-url');
+  if (sourceUrl && !base.source) base.source = sourceUrl;
+  if (flags['ai-generated']) base.ai_generated = true;
+  if (flags['contains-real-person']) base.contains_real_person = true;
+  return base;
+}
+
 /** Registro de etapas implementadas. T4+ añade entradas aquí. */
 const HANDLERS = Object.freeze({
   research: handleResearch,
@@ -294,7 +372,8 @@ const HANDLERS = Object.freeze({
   beats: handleBeats,
   approve: handleApprove,
   voice: handleVoice,
-  timings: handleTimings
+  timings: handleTimings,
+  bank: handleBank
 });
 
 export function runStage(argv) {
@@ -308,7 +387,10 @@ export function runStage(argv) {
     throw new UsageError(`Etapa desconocida: ${stageName}. Etapas: ${STAGE_NAMES.join('|')}.`);
   }
   if (flags.piece === undefined || flags.piece === true || String(flags.piece).trim() === '') {
-    throw new UsageError('--piece <NNN-slug> es obligatorio en `stage`.');
+    const verifyBank = stageName === 'bank' && flags.verify === true;
+    if (!verifyBank) {
+      throw new UsageError('--piece <NNN-slug> es obligatorio en `stage` (salvo `bank --verify`).');
+    }
   }
 
   const handler = HANDLERS[stageName];
