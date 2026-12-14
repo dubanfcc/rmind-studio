@@ -1,0 +1,36 @@
+
+# --- Normalización de finales de línea (sesión dual Windows/Linux) ---
+# Guardado en el repo siempre LF, sin importar el SO que haga commit.
+# Evita diffs fantasma CRLF<->LF al alternar Windows y Ubuntu.
+# No hace reescritura masiva: los ficheros ya versionados con CRLF
+# conservan su contenido y solo pasan a LF cuando se editen y commiteen.
+* text=auto
+# Binarios y herramientas de Windows que deben seguir en CRLF
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.xlsx binary
+*.xlsm binary
+*.xls binary
+*.docx binary
+*.zip binary
+*.mp4 binary
+*.mov binary
+*.psd binary
+*.wav binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.sln text eol=crlf
+*.csproj text eol=crlf
+*.vcxproj text eol=crlf
+*.lnk binary
