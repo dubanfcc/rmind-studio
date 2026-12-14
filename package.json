@@ -12,5 +12,8 @@
     "setup": "node scripts/setup.mjs",
     "test": "node --test",
     "lint": "node scripts/lint.mjs"
+  },
+  "dependencies": {
+    "hyperframes": "0.10.29"
   }
 }

@@ -4,6 +4,7 @@ import { exitCodeFor } from './core/errors.mjs';
 import { runNew } from './commands/new.mjs';
 import { runStage } from './commands/stage.mjs';
 import { runStatus } from './commands/status.mjs';
+import { runSmokeEngines } from './commands/smoke-engines.mjs';
 import { verifyEnv } from './verify/env.mjs';
 
 /** Tabla estática de subcomandos (RF-5). */
@@ -11,6 +12,7 @@ const COMMANDS = {
   new: runNew,
   stage: runStage,
   status: runStatus,
+  'smoke:engines': () => runSmokeEngines(),
   'verify:env': (argv) => verifyEnv({ argv })
 };
 

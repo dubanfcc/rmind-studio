@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from '../core/args.mjs';
 import { StudioError, UsageError } from '../core/errors.mjs';
@@ -24,6 +24,20 @@ import {
 } from '../audio/words.mjs';
 import { ingestClip } from '../bank/ingest.mjs';
 import { readIndex, verifyIndex } from '../bank/index.mjs';
+import { buildScene, resolveInputs } from '../render/inputs.mjs';
+import { probeEngine, requireOperational, loadEngineConfig } from '../render/engines.mjs';
+import { renderBoard } from '../render/board.mjs';
+import { renderFilm } from '../render/film.mjs';
+import {
+  LOUDNESS,
+  RENDER_TOLERANCE_S,
+  SUBTITLE_TOLERANCE_MS,
+  cueOffsetMs,
+  probeRenderMedia,
+  verifyRenderMeta
+} from '../render/verify.mjs';
+import { measureLoudness, mixVoice, normalizeVoice, padAudio } from '../audio/loudness.mjs';
+import { renderIdentity } from '../identity/apply.mjs';
 
 /** Etapas del contrato (plan §3). Se implementan por tarea. */
 export const STAGE_NAMES = Object.freeze([
@@ -345,6 +359,191 @@ function handleBank({ piece, flags }) {
   return 0;
 }
 
+function renderStamp(date = new Date()) {
+  const iso = date.toISOString().replace(/[-:.]/g, '');
+  return `${iso.slice(0, 8)}-${iso.slice(9, 15)}-${iso.slice(15, 18)}`;
+}
+
+/**
+ * Etapa `render` (RF-50…RF-57): elige motor registrado, normaliza la voz a
+ * −16 LUFS, mezcla a −14 LUFS con pico ≤ −1 dBTP, renderiza en el motor y
+ * verifica RF-54 antes de aceptar el MP4. Un fallo borra la salida: no hay
+ * render aprobado ni sidecars (RF-55).
+ */
+function handleRender({ piece, flags }) {
+  const pieceDir = pieceDirOf(piece);
+  const brief = readBrief(pieceDir) ?? {};
+  const engine = typeof flags.engine === 'string' ? flags.engine.trim() : brief.engine;
+  if (engine !== 'board' && engine !== 'film') {
+    throw blocked(
+      'render-engine-missing',
+      'El render exige `engine board|film` en brief.md (o `--engine`).'
+    );
+  }
+
+  const beats = readBeats(pieceDir);
+  if (!beats || beats.length === 0) {
+    throw blocked('beats-missing', 'No hay beats: genera `beats.md` antes del render.');
+  }
+  const words = readWords(pieceDir);
+  if (!words || words.length === 0) {
+    throw blocked('timings-missing', 'Falta words.json: ejecuta `stage timings` antes del render.');
+  }
+  const voicePath = join(pieceDir, 'voice', 'audio.wav');
+  if (!existsSync(voicePath)) {
+    throw blocked('voice-missing', 'Falta voice/audio.wav: ejecuta `stage voice` antes del render.');
+  }
+
+  const text = beats.map((beat) => beat.text).join('\n\n');
+  const coverageCheck = coverage(words, scriptTokens(text), {
+    duration_s: wavMetrics(voicePath).duration_s
+  });
+  if (!coverageCheck.ok) {
+    throw blocked(coverageCheck.reason, `Timings inválidos: ${coverageCheck.detail}`);
+  }
+
+  const targetDuration = Number(brief.target_duration);
+  if (!Number.isFinite(targetDuration) || targetDuration <= 0) {
+    throw blocked('render-target-duration', 'brief.md no declara un target_duration válido.');
+  }
+  const voiceDuration = wavMetrics(voicePath).duration_s;
+  if (voiceDuration > targetDuration + RENDER_TOLERANCE_S) {
+    throw blocked(
+      'render-target-short',
+      `La voz dura ${voiceDuration.toFixed(3)}s y target_duration ${targetDuration}s: no cabría en ±150 ms.`
+    );
+  }
+
+  const clipFlag = optionalFlag(flags, 'clips');
+  const clipIds = clipFlag ? clipFlag.split(',').map((id) => id.trim()).filter(Boolean) : undefined;
+  const inputs = resolveInputs({ index: readIndex(), piece, clipIds });
+  if (!inputs.ok) {
+    throw blocked(inputs.reason, inputs.message);
+  }
+
+  const config = loadEngineConfig();
+  const probe = requireOperational(engine, { config });
+  const identity = renderIdentity();
+
+  const renderId = `${renderStamp()}-${engine}`;
+  const renderDir = join(pieceDir, 'out', renderId);
+  const workDir = join(PATHS.out, 'work', renderId);
+  mkdirSync(renderDir, { recursive: true });
+  mkdirSync(workDir, { recursive: true });
+
+  try {
+    const voiceNorm = join(workDir, 'voice-16lufs.wav');
+    const voiceMetrics = normalizeVoice(voicePath, voiceNorm);
+    const mixPath = join(workDir, 'mix-14lufs.wav');
+    const mixMetrics = mixVoice(voiceNorm, mixPath);
+    const paddedPath = padAudio(mixPath, join(workDir, 'mix-duration.wav'), targetDuration);
+
+    const scene = buildScene({
+      renderId,
+      engine,
+      duration_s: targetDuration,
+      title: brief.topic ?? piece,
+      audio: paddedPath,
+      words,
+      clips: inputs.clips,
+      identity
+    });
+
+    const inputPath = join(workDir, 'scene.json');
+    const videoPath = join(renderDir, 'video.mp4');
+    const rendered =
+      engine === 'board'
+        ? renderBoard({ scene, inputPath, outputPath: videoPath, config })
+        : renderFilm({ scene, inputPath, outputPath: videoPath, config });
+
+    const media = probeRenderMedia(videoPath);
+    const mixLoudness = measureLoudness(videoPath);
+    const meta = {
+      ...media,
+      loudness: {
+        voice_lufs: voiceMetrics.integrated_lufs,
+        voice_peak_dbtp: voiceMetrics.true_peak_dbtp,
+        mix_lufs: mixLoudness.integrated_lufs,
+        mix_peak_dbtp: mixLoudness.true_peak_dbtp
+      },
+      subtitle_offset_ms: cueOffsetMs(scene.words, words)
+    };
+
+    const verdict = verifyRenderMeta(meta, { targetDuration });
+    if (!verdict.ok) {
+      throw blocked(verdict.reason, `Render fallido [${verdict.reason}]: ${verdict.detail}`);
+    }
+
+    const decisionAt = new Date().toISOString();
+    const renderJson = {
+      render_id: renderId,
+      engine,
+      engine_version: probe.version,
+      engine_reason: brief.engine_reason ?? null,
+      engine_decision_by:
+        typeof flags.by === 'string'
+          ? flags.by.trim()
+          : brief.engine_decision_by ?? 'operador',
+      engine_decision_at: decisionAt,
+      piece,
+      created_at: decisionAt,
+      target_duration: targetDuration,
+      duration_s: meta.duration_s,
+      format: { width: meta.width, height: meta.height, fps: 30 },
+      video: {
+        codec: meta.video_codec,
+        bytes: meta.bytes,
+        non_black: meta.non_black,
+        y_avg: meta.y_avg,
+        y_max: meta.y_max
+      },
+      audio: {
+        codec: meta.audio_codec,
+        non_silent: meta.non_silent,
+        max_volume_db: meta.max_volume_db,
+        mix_gain_db: mixMetrics.gain_db
+      },
+      loudness: {
+        ...meta.loudness,
+        target_voice_lufs: LOUDNESS.voice_lufs,
+        target_mix_lufs: LOUDNESS.mix_lufs,
+        tolerance_lu: LOUDNESS.tolerance_lu,
+        peak_dbtp: LOUDNESS.peak_dbtp
+      },
+      subtitle_offset_ms: meta.subtitle_offset_ms,
+      subtitle_tolerance_ms: SUBTITLE_TOLERANCE_MS,
+      identity,
+      clips: inputs.clips.map((clip) => ({
+        id: clip.id,
+        license: clip.license,
+        duration: clip.duration,
+        frame: clip.frame
+      })),
+      cues: scene.words.length
+    };
+
+    writeFileSync(join(renderDir, 'render.json'), `${JSON.stringify(renderJson, null, 2)}\n`);
+    writeFileSync(join(renderDir, 'cues.json'), `${JSON.stringify(scene.words, null, 2)}\n`);
+    rmSync(workDir, { recursive: true, force: true });
+
+    process.stdout.write(
+      `Render — ${piece} · ${engine} (${probe.version})\n` +
+        `  ${renderDir}\\video.mp4 · ${meta.duration_s.toFixed(3)}s · ${meta.width}x${meta.height} · ` +
+        `${meta.video_codec}/${meta.audio_codec} · ${meta.bytes} bytes\n` +
+        `  Loudness: voz ${meta.loudness.voice_lufs} LUFS / pico ${meta.loudness.voice_peak_dbtp} dBTP · ` +
+        `mezcla ${meta.loudness.mix_lufs} LUFS / pico ${meta.loudness.mix_peak_dbtp} dBTP · ` +
+        `desfase ${meta.subtitle_offset_ms} ms\n` +
+        `  Clips: ${inputs.clips.map((clip) => clip.id).join(', ') || 'ninguno'} · cues ${scene.words.length}\n` +
+        `  ${rendered.engine} · verificado RF-54\n`
+    );
+    return 0;
+  } catch (error) {
+    rmSync(renderDir, { recursive: true, force: true });
+    rmSync(workDir, { recursive: true, force: true });
+    throw error;
+  }
+}
+
 function optionalFlag(flags, key) {
   const value = flags[key];
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
@@ -373,7 +572,8 @@ const HANDLERS = Object.freeze({
   approve: handleApprove,
   voice: handleVoice,
   timings: handleTimings,
-  bank: handleBank
+  bank: handleBank,
+  render: handleRender
 });
 
 export function runStage(argv) {
