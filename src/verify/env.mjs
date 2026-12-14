@@ -1,5 +1,5 @@
 import { accessSync, constants, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { PATHS } from '../core/paths.mjs';
 import { isKokoroModelReady, isWhisperModelReady } from '../core/models.mjs';
@@ -52,7 +52,10 @@ export function buildChecks() {
       name: 'python-venv',
       run() {
         if (!existsSync(PATHS.venvPython)) {
-          return { ok: false, detail: 'no existe .venv/Scripts/python.exe (ejecuta npm run setup)' };
+          return {
+            ok: false,
+            detail: `no existe ${relative(PATHS.root, PATHS.venvPython)} (ejecuta npm run setup)`
+          };
         }
         const result = run(PATHS.venvPython, ['-c', PY_VERSION_PROBE]);
         if (result.status !== 0) {

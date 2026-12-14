@@ -34,7 +34,11 @@ export const PATHS = Object.freeze({
   budgetConfig: join(STUDIO_ROOT, 'config', 'budget.json'),
   // Entorno Python aislado
   venv: join(STUDIO_ROOT, '.venv'),
-  venvPython: join(STUDIO_ROOT, '.venv', 'Scripts', 'python.exe'),
+  venvPython: join(
+    STUDIO_ROOT,
+    '.venv',
+    ...(process.platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python'])
+  ),
   requirements: join(STUDIO_ROOT, 'requirements.txt')
 });
 

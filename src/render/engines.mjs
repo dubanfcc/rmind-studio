@@ -9,9 +9,22 @@ export function loadEngineConfig() {
   return JSON.parse(readFileSync(join(PATHS.config, 'engines.json'), 'utf8'));
 }
 
+const VENV_PYTHON_FORMS = new Set([
+  '{venvPython}',
+  '.venv/Scripts/python.exe',
+  '.venv/bin/python',
+  '.venv\\Scripts\\python.exe',
+  '.venv\\bin\\python'
+]);
+
 function commandOf(entry) {
   const [command, ...args] = entry;
-  const resolved = command === 'node' ? command : join(PATHS.root, command);
+  let resolved;
+  if (VENV_PYTHON_FORMS.has(command)) {
+    resolved = PATHS.venvPython;
+  } else {
+    resolved = command === 'node' ? command : join(PATHS.root, command);
+  }
   return { command: resolved, args };
 }
 
